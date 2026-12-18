@@ -11,6 +11,8 @@ namespace YuWangSync.Tests;
 
 public sealed class TestCloud : DemoCloudClient
 {
+    public bool SessionValid { get; set; } = true;
+    public override Task<bool> CheckSessionAsync(CancellationToken ct) => Task.FromResult(SessionValid);
     public int UploadCalls, DeleteCalls, ListCalls, SizeCalls, HashCalls;
     public ulong? UnavailableHashId;
     public System.Collections.Concurrent.ConcurrentQueue<ulong> HashedIds { get; } = new();
@@ -146,6 +148,18 @@ public sealed class WorkspaceTests
         Assert.False(w.DeleteTask(sent));
         Assert.Equal(OperationState.Uncertain, w.Store.GetOperation(sent)!.State);
     }
+    [Fact] public async Task Login_prompt_tracks_expiration_and_recovery()
+    {
+        await using var f = await Fixture.CreateAsync();
+        f.Cloud.SessionValid = false;
+        await f.Workspace.ReconnectAsync();
+        Assert.True(f.Workspace.LoginRequired);
+        Assert.True(f.Workspace.Offline);
+        f.Cloud.SessionValid = true;
+        await f.Workspace.ReconnectAsync();
+        Assert.False(f.Workspace.LoginRequired);
+        Assert.False(f.Workspace.Offline);
+    }
     [Fact] public async Task Unavailable_secret_store_keeps_cached_account_browsable()
     {
         var root = Path.Combine(Path.GetTempPath(), "YuWangSync-secret-failure-" + Guid.NewGuid().ToString("N"));
@@ -156,7 +170,7 @@ public sealed class WorkspaceTests
         {
             await workspace.ActivateAsync(account); Assert.True(workspace.Offline); Assert.Equal(account.Id, workspace.ActiveAccount?.Id);
             Assert.Contains(workspace.ProjectedEntries(account.Id), e => e.Id == disk.Id);
-            await workspace.ReconnectAsync(); Assert.True(workspace.Offline);
+            await workspace.ReconnectAsync(); Assert.True(workspace.Offline); Assert.False(workspace.LoginRequired);
         }
         Directory.Delete(root, true);
     }

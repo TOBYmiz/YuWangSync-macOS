@@ -126,7 +126,7 @@ public sealed class EngineHost : IAsyncDisposable
             tree = _workspace.ActiveAccount is { } account ? _workspace.Store.Tree(account.Id) : [],
             operations = _workspace.Store.Operations(_workspace.ActiveAccount?.Id).OrderBy(o => o.IsTerminal).ThenByDescending(o => o.Created).Take(500).ToArray(),
             offline = _workspace.Offline, manualOffline = _workspace.ManualOffline, paused = _workspace.Paused,
-            connectionStatus = _workspace.ConnectionStatus, dataDirectory = _files.DataRoot,
+            loginRequired = _workspace.LoginRequired, connectionStatus = _workspace.ConnectionStatus, dataDirectory = _files.DataRoot,
             settings = _workspace.Settings, networkCost = _workspace.NetworkCost
         };
     }

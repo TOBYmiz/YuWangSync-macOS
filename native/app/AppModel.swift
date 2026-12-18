@@ -19,6 +19,7 @@ final class AppModel: ObservableObject {
     @Published var filter = ""
     @Published var message = ""
     @Published var errorMessage: String?
+    private var promptedAccount: String?
     @Published var showLogin = false
     @Published var loginAccount: CloudAccount?
     @Published var showTasks = false
@@ -111,6 +112,15 @@ final class AppModel: ObservableObject {
             let previous = self.state?.folderId
             if self.state?.activeAccount?.id != state.activeAccount?.id { self.sidebarRevealID = nil }
             self.apply(state, index: index)
+            if state.loginRequired != true {
+                self.promptedAccount = nil
+            } else if !state.demo, !state.manualOffline, !self.showLogin,
+                      let account = state.activeAccount, self.promptedAccount != account.id {
+                self.promptedAccount = account.id
+                self.loginAccount = account
+                AppDelegate.shared?.showWindow()
+                self.showLogin = true
+            }
             self.reportNetworkCost()
             if let operation = self.transfer?.operationId, !state.operations.contains(where: { $0.id == operation && $0.state == "running" }) { self.transfer = nil }
             NativeDiagnostics.write("state received entries=\(state.entries.count) operations=\(state.operations.count)")

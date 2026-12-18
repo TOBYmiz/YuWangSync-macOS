@@ -9,6 +9,19 @@ using YuWangSync.Core.Storage;
 namespace YuWangSync.Tests;
 public sealed class ProtocolTests
 {
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("请输入登录名")]
+    [InlineData("<html><script>location.reload()</script></html>")]
+    public async Task Missing_root_nodes_require_login(string html)
+    {
+        using var server = new WebServer { RootPage = html };
+        using var client = new YuWangClient("https://example.invalid", "test", "", _ => { }, httpHandler: server);
+        Assert.False(await client.CheckSessionAsync());
+        await Assert.ThrowsAsync<SessionExpiredException>(() => client.FetchDiskTreeAsync(0));
+    }
+
     [Fact]
     public async Task InheritedWindowsUploadProtocolScenarios()
     {
@@ -428,6 +441,7 @@ Assert.Equal(36, passed);
 }
 sealed class WebServer : HttpMessageHandler
 {
+    public string RootPage { get; init; } = "showType('101','Test')";
     public sealed record Item(ulong Id, string Name, byte[] Bytes, bool Directory = false, ulong Folder = 10);
     public Dictionary<ulong, Item> Items { get; } = [];
     public Dictionary<ulong, Item> Recycled { get; } = [];
@@ -497,7 +511,7 @@ sealed class WebServer : HttpMessageHandler
             content.Headers.ContentLength = bytes.Length;
             return new(HttpStatusCode.OK) { Content = content };
         }
-        if (uri.AbsolutePath == "/sysFrameAction.do" && method == "frame_desk") return Text("<html>active session</html>");
+        if (uri.AbsolutePath == "/sysFrameAction.do" && method == "frame_desk") return Text(RootPage);
         if (method == "list")
         {
             _currentFolder = ulong.Parse(q["folderid"]);

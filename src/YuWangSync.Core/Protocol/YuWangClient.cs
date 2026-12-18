@@ -177,7 +177,7 @@ public sealed partial class YuWangClient : IDisposable
         if (alert.Success)
             _log($"[DEBUG] 服务器提示: {alert.Groups[1].Value}");
 
-        IsLoggedIn = !HtmlParser.IsLoginPage(html);
+        IsLoggedIn = resp.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(html) && !HtmlParser.IsLoginPage(html);
         _log($"[DEBUG] 登录判定: {(IsLoggedIn ? "成功" : "失败（仍是登录页）")}");
         return IsLoggedIn;
     }
@@ -298,6 +298,7 @@ public sealed partial class YuWangClient : IDisposable
         if (fresh) req.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true };
         using var resp = await SendAsync(req, _requestTimeout).ConfigureAwait(false);
         CaptureSession(resp);
+        if (resp.StatusCode == HttpStatusCode.Unauthorized) return "";
         resp.EnsureSuccessStatusCode();
         return await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
     }
@@ -486,8 +487,10 @@ public sealed partial class YuWangClient : IDisposable
                 using var req = MakeRequest(HttpMethod.Get, url);
                 using var resp = await SendAsync(req, _requestTimeout);
                 CaptureSession(resp);
+                if (resp.StatusCode == HttpStatusCode.Unauthorized) return "";
+                resp.EnsureSuccessStatusCode();
                 var html = await resp.Content.ReadAsStringAsync();
-                if (!HtmlParser.IsLoginPage(html))
+                if (!string.IsNullOrWhiteSpace(html) && !HtmlParser.IsLoginPage(html))
                 {
                     _log($"[DISKTREE] typeid={typeid} 拉取成功 via {url} len={html.Length}");
                     return html;
@@ -500,7 +503,7 @@ public sealed partial class YuWangClient : IDisposable
                 _log($"[DISKTREE] typeid={typeid} 拉取 {url} 异常: {ex.Message}");
             }
         }
-        return lastHtml ?? "";
+        return lastHtml ?? throw new HttpRequestException("无法获取磁盘树响应。");
     }
 
     /// <summary>从面板 HTML 解析 showType/showDisk 调用，返回子节点（容器或磁盘）。根页调用可把 showDisk 当作容器。
@@ -578,8 +581,9 @@ public sealed partial class YuWangClient : IDisposable
             throw new IOException("磁盘树请求失败，保留已有缓存。", ex);
         }
         if (string.IsNullOrWhiteSpace(html) || HtmlParser.IsLoginPage(html))
-            throw new IOException("磁盘树响应无效或登录过期。");
+            throw new YuWangSync.Core.SessionExpiredException();
         var nodes = ParseDiskTree(html, rootListing: typeid == 0);
+        if (depth == 0 && nodes.Count == 0) throw new YuWangSync.Core.SessionExpiredException();
         if (nodes.Count == 0)
         {
             // 同 ListFolderAsync：只打日志，不再落盘 HTML（dump_disktree_*.html 已于 2026-10-09 取消）。
@@ -987,16 +991,17 @@ public sealed partial class YuWangClient : IDisposable
 
     // ================= session 续期 =================
 
-    /// <summary>检测 session 是否还活（GET 根容器面板，未返回登录页即视为有效）</summary>
+    /// <summary>检测 session 是否还活（GET 根容器面板，必须解析到根节点）</summary>
     public async Task<bool> CheckSessionAsync(ulong rootContainerTypeId = 0)
     {
-        try
-        {
-            var html = await FetchDiskTreeHtmlAsync(rootContainerTypeId);
-            IsLoggedIn = !string.IsNullOrWhiteSpace(html) && !HtmlParser.IsLoginPage(html);
-            return IsLoggedIn;
-        }
-        catch { return false; }
+        var html = await FetchDiskTreeHtmlAsync(rootContainerTypeId);
+        return IsLoggedIn = HasRootNodes(html, rootContainerTypeId);
+    }
+
+    private bool HasRootNodes(string html, ulong rootId)
+    {
+        // 过期会话可能返回 HTTP 200 和非空脚本页，并不包含登录表单。
+        return !HtmlParser.IsLoginPage(html) && ParseDiskTree(html, rootListing: rootId == 0).Count != 0;
     }
 
     /// <summary>

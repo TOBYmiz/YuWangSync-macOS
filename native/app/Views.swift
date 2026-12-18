@@ -379,15 +379,7 @@ struct LoginSheet: View {
                 HStack {
                     if let image { Image(nsImage: image).interpolation(.none).resizable().scaledToFit().frame(width: 160, height: 55) }
                     Button(image == nil ? "获取验证码" : "换一张") {
-                        busy = true; failed = false; status = "正在获取验证码…"; let capture = credentials
-                        Task {
-                            do {
-                                let reply = try await model.send("beginLogin", ["server": server, "username": username, "password": password])
-                                if let text = reply["image"] as? String, let data = Data(base64Encoded: text) { image = NSImage(data: data) }
-                                captured = capture; code = ""; status = ""
-                            } catch { status = error.localizedDescription; failed = true }
-                            busy = false
-                        }
+                        requestCaptcha()
                     }.help(image == nil ? "向服务器请求验证码图片" : "看不清时换一张验证码").disabled(busy || server.isEmpty || username.isEmpty || password.isEmpty && existing == nil)
                 }
                 TextField("验证码", text: $code, prompt: Text(image == nil ? "请先获取验证码" : "输入图片中的字符")).disabled(image == nil)
@@ -413,8 +405,24 @@ struct LoginSheet: View {
                 }.keyboardShortcut(.defaultAction).disabled(busy || code.isEmpty || captured != credentials)
             }
         }.padding(24).frame(width: 440).interactiveDismissDisabled(busy)
-        .onAppear { server = existing?.server ?? ""; username = existing?.username ?? "" }
+        .onAppear {
+            guard let existing else { return }
+            server = existing.server; username = existing.username
+            requestCaptcha()
+        }
         .onDisappear { Task { _ = try? await model.send("cancelLogin") } }
+    }
+    private func requestCaptcha() {
+        image = nil; captured = ""; code = ""
+        busy = true; failed = false; status = "正在获取验证码…"; let capture = credentials
+        Task {
+            do {
+                let reply = try await model.send("beginLogin", ["server": server, "username": username, "password": password])
+                if let text = reply["image"] as? String, let data = Data(base64Encoded: text) { image = NSImage(data: data) }
+                captured = capture; code = ""; status = ""
+            } catch { status = error.localizedDescription; failed = true }
+            busy = false
+        }
     }
 }
 

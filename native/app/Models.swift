@@ -55,6 +55,7 @@ struct ClientState: Decodable {
     let offline: Bool
     let manualOffline: Bool
     let paused: Bool
+    var loginRequired: Bool? = nil
     let connectionStatus: String
     let dataDirectory: String
     let settings: SyncSettings

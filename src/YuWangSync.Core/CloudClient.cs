@@ -36,7 +36,8 @@ public sealed class CloudClient : ICloudClient
     public void SetSession(string? session) => _client.SetSession(session);
     public Task<bool> CheckSessionAsync(CancellationToken ct) => _client.InCallAsync(ct, () => _client.CheckSessionAsync());
     public Task<byte[]> CaptchaAsync(CancellationToken ct) => _client.InCallAsync(ct, _client.RefreshLoginCaptchaAsync);
-    public Task<bool> LoginAsync(string code, CancellationToken ct) => _client.InCallAsync(ct, () => _client.SubmitLoginCaptchaAsync(code));
+    public async Task<bool> LoginAsync(string code, CancellationToken ct) =>
+        await _client.InCallAsync(ct, () => _client.SubmitLoginCaptchaAsync(code)) && await CheckSessionAsync(ct);
     public async Task<IReadOnlyList<DiskTreeNode>> TreeAsync(CancellationToken ct)
     {
         var nodes = await _client.InCallAsync(ct, () => _client.FetchDiskTreeAsync(0));
@@ -46,14 +47,18 @@ public sealed class CloudClient : ICloudClient
     public async Task<FolderListingResult> ListAsync(ulong disk, ulong folder, CancellationToken ct)
     {
         var result = await _client.InCallAsync(ct, () => _client.ListFolderWithPermissionsAsync(disk, folder, fresh: true, probePermission: false));
-        if (!result.IsValidPage) throw new IOException("云端返回的目录不完整或登录已过期，保留缓存并停止写入。");
-        return result;
+        return await ValidateListingAsync(result, ct);
     }
     public async Task<FolderListingResult> ListWithPermissionAsync(ulong disk, ulong folder, CancellationToken ct)
     {
         var result = await _client.InCallAsync(ct, () => _client.ListFolderWithPermissionsAsync(disk, folder, fresh: true, probePermission: true));
-        if (!result.IsValidPage) throw new IOException("云端返回的目录不完整或登录已过期，保留缓存并停止写入。");
-        return result;
+        return await ValidateListingAsync(result, ct);
+    }
+    private async Task<FolderListingResult> ValidateListingAsync(FolderListingResult result, CancellationToken ct)
+    {
+        if (result.IsValidPage) return result; // A valid empty folder is not a lost session.
+        if (!await CheckSessionAsync(ct)) throw new SessionExpiredException();
+        throw new IOException("云端返回的目录不完整，保留缓存并停止写入。");
     }
     public Task<DirectoryPermission> ProbePermissionAsync(ulong disk, ulong folder, CancellationToken ct)
         => _client.InCallAsync(ct, () => _client.ProbeDirectoryPermissionAsync(disk, folder));

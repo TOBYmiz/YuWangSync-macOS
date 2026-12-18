@@ -39,6 +39,7 @@ public sealed partial class Workspace : IAsyncDisposable
     public Account? ActiveAccount { get; private set; }
     public bool Offline { get; private set; } = true;
     public bool Paused { get; private set; }
+    public bool LoginRequired { get; private set; }
     public bool ManualOffline { get; private set; }
     public bool IsStopping => _stop.IsCancellationRequested;
     public string ConnectionStatus { get; private set; } = "请添加账号";
@@ -125,7 +126,7 @@ public sealed partial class Workspace : IAsyncDisposable
         try
         {
             _client?.Dispose(); _retiredAccounts.Add(_accountStop); _accountStop = new();
-            _client = client; ActiveAccount = account; Offline = !online;
+            _client = client; ActiveAccount = account; Offline = !online; LoginRequired = false;
             _credentialsUnavailable = false;
             Store.ActiveAccountId = account.Id;
             ConnectionStatus = online ? "在线" : "离线缓存"; _scanRequested = true;
@@ -157,7 +158,7 @@ public sealed partial class Workspace : IAsyncDisposable
         if (account.Id == ActiveAccount?.Id)
         {
             await SuspendCloudAsync(ct);
-            try { Store.RemoveAccount(account.Id); Store.ActiveAccountId = null; _client?.Dispose(); _client = null; ActiveAccount = null; Offline = true; }
+            try { Store.RemoveAccount(account.Id); Store.ActiveAccountId = null; _client?.Dispose(); _client = null; ActiveAccount = null; Offline = true; LoginRequired = false; }
             finally { ResumeCloud(); }
         }
         else Store.RemoveAccount(account.Id);
@@ -176,7 +177,7 @@ public sealed partial class Workspace : IAsyncDisposable
         {
             var valid = await WithCloudAsync(currentAccount.Id, (c, t) => c.CheckSessionAsync(t), ct, allowOffline: true, lowPriority: lowPriority);
             if (generation != _accountStop || generation.IsCancellationRequested || ManualOffline) return;
-            Offline = !valid; ConnectionStatus = valid ? "在线" : "无法复用会话，请重新登录或稍后重连";
+            LoginRequired = !valid; Offline = !valid; ConnectionStatus = valid ? "在线" : "无法复用会话，请重新登录或稍后重连";
         }
         catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException)
         { if (generation != _accountStop || generation.IsCancellationRequested) return; Offline = true; ConnectionStatus = "连接不可用，显示离线缓存"; }
@@ -208,6 +209,12 @@ public sealed partial class Workspace : IAsyncDisposable
             var result = await action(_client, linked.Token);
             linked.Token.ThrowIfCancellationRequested();
             return result;
+        }
+        catch (SessionExpiredException) when (generation == _accountStop && !linked.IsCancellationRequested)
+        {
+            LoginRequired = true; Offline = true; ConnectionStatus = "登录已失效，请重新登录";
+            Notify();
+            throw;
         }
         catch (HttpRequestException)
         { if (markOffline && generation == _accountStop) { Offline = true; ConnectionStatus = "连接中断，待办已保留"; } throw; }

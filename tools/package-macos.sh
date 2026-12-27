@@ -59,7 +59,8 @@ bash "$root/tools/sign-macos.sh" "$app/Contents/MacOS/YuWangSync" io.github.TOBY
 bash "$root/tools/sign-macos.sh" "$app" io.github.TOBYmiz.YuWangSync-macOS
 codesign --verify --deep --strict "$app"
 plutil -lint "$app/Contents/Info.plist"
-zip="$root/artifacts/YuWangSync-macOS-arm64-$release_version.zip"
+zip="$root/artifacts/YuWangSync-macOS-arm64.zip"
+rm -f "$zip" "$zip.sha256"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 (cd "$root/artifacts" && shasum -a 256 "$(basename "$zip")" > "$(basename "$zip").sha256")
 image_root="$work/dmg-root"
@@ -80,7 +81,8 @@ xcrun swiftc -swift-version 5 -O -target arm64-apple-macos14.0 \
 python3 -m venv "$work/dmg-tools"
 dmg_python="$work/dmg-tools/bin/python3"
 "$dmg_python" -m pip --disable-pip-version-check install --require-hashes -r "$root/tools/requirements-dmg.txt"
-dmg="$root/artifacts/YuWangSync-macOS-arm64-$release_version.dmg"
+dmg="$root/artifacts/YuWangSync-macOS-arm64.dmg"
+rm -f "$dmg" "$dmg.sha256"
 mount="$work/dmg-mount"
 mkdir -p "$mount"
 hdiutil_retry create -ov -volname "育网云" -srcfolder "$image_root" -format UDRW -fs HFS+ "$work/layout.dmg"
@@ -113,3 +115,5 @@ hdiutil_retry detach "$mount"
 trap - EXIT
 (cd "$root/artifacts" && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
 echo "Created $app"
+echo "Created $zip"
+echo "Created $dmg"

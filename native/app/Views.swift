@@ -565,7 +565,7 @@ struct SettingsView: View {
                 Button("打开数据目录") { if let path = model.state?.dataDirectory { NSWorkspace.shared.open(URL(fileURLWithPath: path)) } }
             }
             Section("关于") {
-                LabeledContent("版本", value: model.state?.version ?? "1.0.0")
+                LabeledContent("版本", value: model.state?.version ?? model.updateService.currentVersionString)
                 Text("部分 macOS 系统行为和真实服务器场景仍待独立验收；重要文件请保留备份。")
                     .font(.caption).foregroundStyle(.secondary)
             }

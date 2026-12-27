@@ -7,6 +7,7 @@ import Network
 final class AppModel: ObservableObject {
     static let shared = AppModel()
     let bridge = EngineBridge()
+    let updateService = MacUpdateService()
     @Published var state: ClientState? { didSet { browserIndex = preparedIndex ?? BrowserIndex(state) } }
     private var preparedIndex: BrowserIndex?
     private(set) var browserIndex = BrowserIndex()
@@ -143,13 +144,14 @@ final class AppModel: ObservableObject {
             Task { @MainActor in self?.networkCost = cost; self?.reportNetworkCost() }
         }
         networkMonitor.start(queue: DispatchQueue(label: "YuWangSync.network-cost"))
+        updateService.start(automatic: !isDemo)
     }
     func apply(_ state: ClientState, index: BrowserIndex) {
         preparedIndex = index
         self.state = state
         preparedIndex = nil
     }
-    func stopMonitoring() { networkMonitor.cancel() }
+    func stopMonitoring() { networkMonitor.cancel(); updateService.stop() }
     private func reportNetworkCost() {
         guard state != nil, reportedNetworkCost != networkCost else { return }
         reportedNetworkCost = networkCost

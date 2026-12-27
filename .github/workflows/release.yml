@@ -6,12 +6,12 @@ on:
       version:
         description: Release version; must match the versions in the checked-out source.
         required: true
-        default: '1.0.0'
+        default: '1.0.1'
         type: string
       title:
         description: GitHub Release title.
         required: true
-        default: 'YuWangSync macOS 1.0.0'
+        default: 'YuWangSync macOS 1.0.1'
         type: string
       notes:
         description: Markdown release notes. Leave empty to use docs/releases/<version>.md.
@@ -142,10 +142,10 @@ jobs:
         with:
           name: macos-release
           path: |
-            artifacts/YuWangSync-macOS-arm64-${{ inputs.version }}.zip
-            artifacts/YuWangSync-macOS-arm64-${{ inputs.version }}.zip.sha256
-            artifacts/YuWangSync-macOS-arm64-${{ inputs.version }}.dmg
-            artifacts/YuWangSync-macOS-arm64-${{ inputs.version }}.dmg.sha256
+            artifacts/YuWangSync-macOS-arm64.zip
+            artifacts/YuWangSync-macOS-arm64.zip.sha256
+            artifacts/YuWangSync-macOS-arm64.dmg
+            artifacts/YuWangSync-macOS-arm64.dmg.sha256
           retention-days: 1
       - uses: actions/upload-artifact@v7.0.2
         if: success()
@@ -211,10 +211,10 @@ jobs:
             test -f "$notes_file" || { echo "No notes supplied and $notes_file does not exist." >&2; exit 1; }
           fi
           args=(release create "$tag"
-            "artifacts/release/YuWangSync-macOS-arm64-$RELEASE_VERSION.zip"
-            "artifacts/release/YuWangSync-macOS-arm64-$RELEASE_VERSION.zip.sha256"
-            "artifacts/release/YuWangSync-macOS-arm64-$RELEASE_VERSION.dmg"
-            "artifacts/release/YuWangSync-macOS-arm64-$RELEASE_VERSION.dmg.sha256"
+            "artifacts/release/YuWangSync-macOS-arm64.zip"
+            "artifacts/release/YuWangSync-macOS-arm64.zip.sha256"
+            "artifacts/release/YuWangSync-macOS-arm64.dmg"
+            "artifacts/release/YuWangSync-macOS-arm64.dmg.sha256"
             --target "$GITHUB_SHA"
             --title "$RELEASE_TITLE"
             --notes-file "$notes_file")

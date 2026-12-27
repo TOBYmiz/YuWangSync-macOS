@@ -119,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSTo
     func showAboutWindow() -> NSWindow {
         if aboutWindow == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 620), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-            window.title = "关于育网云"; window.contentViewController = NSHostingController(rootView: AboutView())
+            window.title = "关于育网云"; window.contentViewController = NSHostingController(rootView: AboutView(updates: model.updateService))
             window.contentMinSize = NSSize(width: 520, height: 480)
             window.isReleasedWhenClosed = false; window.center(); aboutWindow = window
         }

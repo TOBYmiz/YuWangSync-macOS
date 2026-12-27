@@ -121,10 +121,10 @@ jobs:
         with:
           name: macos-arm64-build
           path: |
-            artifacts/YuWangSync-macOS-arm64-1.0.0.zip
-            artifacts/YuWangSync-macOS-arm64-1.0.0.zip.sha256
-            artifacts/YuWangSync-macOS-arm64-1.0.0.dmg
-            artifacts/YuWangSync-macOS-arm64-1.0.0.dmg.sha256
+            artifacts/YuWangSync-macOS-arm64.zip
+            artifacts/YuWangSync-macOS-arm64.zip.sha256
+            artifacts/YuWangSync-macOS-arm64.dmg
+            artifacts/YuWangSync-macOS-arm64.dmg.sha256
           retention-days: 7
       - name: Remove runner signing keychain
         if: always()

@@ -49,7 +49,7 @@ Mac 构建需要含 SwiftUI SDK 的 Xcode / 命令行工具，用于原生界面
 bash tools/package-macos.sh
 ```
 
-输出 `artifacts/YuWangSync-macOS-arm64-1.0.0.zip` 和 `.dmg`，各附 SHA-256。ZIP 内为 `.app`；DMG 含应用与 Applications 链接。自带 .NET 运行时，仅使用自签名证书。签名与钥匙串规则见 [仓库签名](docs/signing/README.md)。
+输出 `artifacts/YuWangSync-macOS-arm64.zip` 和 `artifacts/YuWangSync-macOS-arm64.dmg`，各附 SHA-256。ZIP 内为 `.app`；DMG 含应用与 Applications 链接。自带 .NET 运行时，仅使用自签名证书。签名与钥匙串规则见 [仓库签名](docs/signing/README.md)。
 
 开源许可见 [开源组件](docs/THIRD-PARTY-NOTICES.md)。
 

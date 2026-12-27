@@ -142,7 +142,6 @@ enum NativeBrowserSelfTest {
             case .reply: outputOrder.append("reply"); replyReceived = true
             case .progress: outputOrder.append("progress")
             case .failure(let error): test.errorMessage = error
-            default: break
             }
         }
         let producer = Task.detached {

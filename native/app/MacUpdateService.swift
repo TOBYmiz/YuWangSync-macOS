@@ -45,7 +45,7 @@ enum MacUpdateActivity: Equatable {
 @MainActor
 final class MacUpdateService: ObservableObject {
     static let repositoryAPI = URL(string: "https://api.github.com/repos/TOBYmiz/YuWangSync-macOS/releases/latest")!
-    static let assetName = "YuWangSync-macOS-arm64.dmg"
+    nonisolated static let assetName = "YuWangSync-macOS-arm64.dmg"
     private static let lastCheckKey = "updates.lastCheckDate"
 
     @Published private(set) var activity: MacUpdateActivity = .idle
